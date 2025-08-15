@@ -28,9 +28,9 @@ const rawMinionSoulDropRate = ref('');
 const allyParsedMinionSoulDropRate = ref(0);
 const allyRawMinionSoulDropRate = ref('');
 
-// 8.(3)%
-setMinionSoulDropRate(14 / 100);
-rawMinionSoulDropRate.value = '14';
+// 10%
+setMinionSoulDropRate(10 / 100);
+rawMinionSoulDropRate.value = '10';
 // 28%
 setAllyMinionSoulDropRate(28 / 100);
 allyRawMinionSoulDropRate.value = '28';
