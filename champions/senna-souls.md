@@ -8,9 +8,9 @@ head:
 <script setup lang="ts">
 import { computed, provide, ref } from 'vue';
 
+import DetailedEquation from '../components/DetailedEquation.vue';
 import FloatInput from '../components/FloatInput.vue';
 import VariableToggle from '../components/VariableToggle.vue';
-import DetailedEquation from '../components/DetailedEquation.vue';
 
 const isRed = ref(false);
 const includeScuttle = ref(false);
@@ -49,7 +49,8 @@ function formatNumber(value: number) {
 
 const minionsAt10 = 108;
 const minionsPost10Per10 = 120;
-const cannonsPer10 = 6;
+const cannonsAt10 = 5;
+const cannonsPost10Pre20 = 9;
 
 const computedMinionSoulDropRate = computed(() => isFarming.value ? parsedMinionSoulDropRate.value : allyParsedMinionSoulDropRate.value);
 
@@ -61,9 +62,10 @@ const computedMinionSoulsAt20PerMinute = computed(() => computedMinionSoulsAt20.
 
 const computedCannonMinionSoulDropRate = computed(() => isFarming.value ? parsedMinionSoulDropRate.value : 1);
 
-const computedCannonSoulsPer10 = computed(() => cannonsPer10 * computedCannonMinionSoulDropRate.value);
-const computedCannonSoulsPer10PerMinute = computed(() => computedCannonSoulsPer10.value / 10);
-const computedCannonSoulsAt20 = computed(() => computedCannonSoulsPer10.value * 2);
+const computedCannonSoulsAt10 = computed(() => cannonsAt10 * computedCannonMinionSoulDropRate.value);
+const computedCannonSoulsAt10PerMinute = computed(() => computedCannonSoulsAt10.value / 10);
+const computedCannonSoulsPost10Pre20 = computed(() => cannonsPost10Pre20 * computedCannonMinionSoulDropRate.value);
+const computedCannonSoulsAt20 = computed(() => computedCannonSoulsAt10.value + computedCannonSoulsPost10Pre20.value);
 const computedCannonSoulsAt20PerMinute = computed(() => computedCannonSoulsAt20.value / 20);
 
 const krugsAt10 = 24;
@@ -97,10 +99,10 @@ const computedChampionSoulsPost10Per10 = computed(() => 10 * parsedSoulsPerChamp
 const computedChampionSoulsAt20 = computed(() => computedChampionSoulsAt10.value + computedChampionSoulsPost10Per10.value);
 const computedChampionSoulsAt20PerMinute = computed(() => computedChampionSoulsAt20.value / 20);
 
-const computedTotalAt10 = computed(() => computedMinionSoulsAt10.value + computedCannonSoulsPer10.value + computedMonsterSoulsAt10.value + computedScuttleSoulsPer10.value + computedChampionSoulsAt10.value);
+const computedTotalAt10 = computed(() => computedMinionSoulsAt10.value + computedCannonSoulsAt10.value + computedMonsterSoulsAt10.value + computedScuttleSoulsPer10.value + computedChampionSoulsAt10.value);
 const computedTotalAt10PerMinute = computed(() => computedTotalAt10.value / 10);
 
-const computedTotalPost10Per10 = computed(() => computedMinionSoulsPost10Per10.value + computedCannonSoulsPer10.value + computedMonsterSoulsPost10Per10.value + computedScuttleSoulsPer10.value + computedChampionSoulsPost10Per10.value);
+const computedTotalPost10Per10 = computed(() => computedMinionSoulsPost10Per10.value + computedCannonSoulsPost10Pre20.value + computedMonsterSoulsPost10Per10.value + computedScuttleSoulsPer10.value + computedChampionSoulsPost10Per10.value);
 
 const computedTotalAt20 = computed(() => computedTotalAt10.value + computedTotalPost10Per10.value);
 const computedTotalAt20PerMinute = computed(() => computedTotalAt20.value / 20);
@@ -147,8 +149,8 @@ Detailed explanations of various variables can be found in the [FAQ](#faq) at th
     </tr>
     <tr>
       <td>cannon minions</td>
-      <td>{{ formatNumber(computedCannonSoulsPer10) }}</td>
-      <td>{{ formatNumber(computedCannonSoulsPer10PerMinute) }}</td>
+      <td>{{ formatNumber(computedCannonSoulsAt10) }}</td>
+      <td>{{ formatNumber(computedCannonSoulsAt10PerMinute) }}</td>
       <td>{{ formatNumber(computedCannonSoulsAt20) }}</td>
       <td>{{ formatNumber(computedCannonSoulsAt20PerMinute) }}</td>
     </tr>
@@ -210,14 +212,13 @@ With `at 10` at the beginning all subsequent variables are _at 10_ (total souls 
 	'=',
 	['minion souls', computedMinionSoulsAt10],
 	'+',
-	['cannon minion souls', computedCannonSoulsPer10],
+	['cannon minion souls', computedCannonSoulsAt10],
 	'+',
 	[`${isRed ? 'gromp' : 'krug'} souls`, computedMonsterSoulsAt10],
 	'+',
-	['champion souls', computedChampionSoulsAt10],
-	'+',
-	['scuttle souls', computedScuttleSoulsPer10]
-    ]" />
+	['champion souls', computedChampionSoulsAt10]
+    ].concat(includeScuttle ? ['+', ['scuttle souls', computedScuttleSoulsPer10]] : [])"
+    />
   </li>
   <li>
     <DetailedEquation :content="[
@@ -230,9 +231,9 @@ With `at 10` at the beginning all subsequent variables are _at 10_ (total souls 
   </li>
   <li>
     <DetailedEquation :content="[
-	['cannon minion souls at 10', computedCannonSoulsPer10],
+	['cannon minion souls at 10', computedCannonSoulsAt10],
 	'=',
-	['total cannons', cannonsPer10],
+	['total cannons', cannonsAt10],
 	'*',
 	['cannon minion soul drop chance', computedCannonMinionSoulDropRate]
     ]" />
@@ -257,7 +258,7 @@ With `at 10` at the beginning all subsequent variables are _at 10_ (total souls 
 	['minutes', pre10ChampionSoulMinutes]
     ]" />
   </li>
-  <li>
+  <li v-if="includeScuttle">
     <DetailedEquation :content="[
       ['scuttle souls at 10', computedScuttleSoulsPer10],
       '=',
@@ -286,14 +287,12 @@ With `at 20` at the beginning, every value after the first `X at 10` is _between
 	'+',
 	['minion souls', computedMinionSoulsPost10Per10],
 	'+',
-	['cannon minion souls', computedCannonSoulsPer10],
+	['cannon minion souls', computedCannonSoulsPost10Pre20],
 	'+',
 	[`${isRed ? 'gromp' : 'krug'} souls`, computedMonsterSoulsPost10Per10],
 	'+',
-	['champion souls', computedChampionSoulsPost10Per10],
-	'+',
-	['scuttle souls', computedScuttleSoulsPer10]
-    ]" />
+	['champion souls', computedChampionSoulsPost10Per10]
+    ].concat(includeScuttle ? ['+', ['scuttle souls', computedScuttleSoulsPer10]] : [])" />
   </li>
   <li>
     <DetailedEquation :content="[
@@ -306,9 +305,9 @@ With `at 20` at the beginning, every value after the first `X at 10` is _between
   </li>
   <li>
     <DetailedEquation :content="[
-	['cannon minion souls between 10 and 20', computedCannonSoulsPer10],
+	['cannon minion souls between 10 and 20', computedCannonSoulsPost10Pre20],
 	'=',
-	['total cannons', cannonsPer10],
+	['total cannons', cannonsPost10Pre20],
 	'*',
 	['cannon minion soul drop chance', computedCannonMinionSoulDropRate]
     ]" />
@@ -333,7 +332,7 @@ With `at 20` at the beginning, every value after the first `X at 10` is _between
 	['minutes', 10]
     ]" />
   </li>
-  <li>
+  <li v-if="includeScuttle">
     <DetailedEquation :content="[
       ['scuttle souls between 10 and 20', computedScuttleSoulsAt20],
       '=',
@@ -358,9 +357,9 @@ Additionally here are some values from the [results](#results) table for specifi
     <DetailedEquation :content="[
 	['cannon minion souls at 20', computedCannonSoulsAt20],
 	'=',
-	['cannon minion souls at 10', computedCannonSoulsPer10],
+	['cannon minion souls at 10', computedCannonSoulsAt10],
 	'+',
-	['cannon minion souls between 10 and 20', computedCannonSoulsPer10],
+	['cannon minion souls between 10 and 20', computedCannonSoulsPost10Pre20],
     ]" />
   </li>
   <li>
@@ -372,7 +371,7 @@ Additionally here are some values from the [results](#results) table for specifi
       [`${isRed ? 'gromps' : 'krugs'} souls between 10 and 20`, computedMonsterSoulsPost10Per10],
     ]" />
   </li>
-  <li>
+  <li v-if="includeScuttle">
     <DetailedEquation :content="[
       ['scuttle souls at 20', computedScuttleSoulsAt20],
       '=',
@@ -401,58 +400,58 @@ First wave meets in the bot lane at 1:38. Subsequent waves meet in 30 second int
 
 At 10 minutes this means:
 
-- 18 waves total ({{ cannonsPer10 }} cannon)
+- 18 waves total ({{ cannonsAt10 }} cannon)
 - {{ minionsAt10 }} melee/caster minions
-- {{ cannonsPer10 }} cannon minions
+- {{ cannonsAt10 }} cannon minions
 
 ::: details
 01:38 - 1<br/>
 02:00 - 2<br/>
-02:30 - 3 - c<br/>
-03:00 - 4<br/>
+02:30 - 3<br/>
+03:00 - 4 - c<br/>
 03:30 - 5<br/>
-04:00 - 6 - c<br/>
-04:30 - 7<br/>
+04:00 - 6<br/>
+04:30 - 7 - c<br/>
 05:00 - 8<br/>
-05:30 - 9 - c<br/>
-06:00 - 10<br/>
+05:30 - 9<br/>
+06:00 - 10 - c<br/>
 06:30 - 11<br/>
-07:00 - 12 - c<br/>
-07:30 - 13<br/>
+07:00 - 12<br/>
+07:30 - 13 - c<br/>
 08:00 - 14<br/>
-08:30 - 15 - c<br/>
-09:00 - 16<br/>
+08:30 - 15<br/>
+09:00 - 16 - c<br/>
 09:30 - 17<br/>
-10:00 - 18 - c
+10:00 - 18
 :::
 
 Between 10 and 20 minutes (wave that collides at 10:30 to wave that collides at 20:00):
 
-- 20 waves total ({{ cannonsPer10 }} cannon)
+- 20 waves total ({{ cannonsPost10Pre20 }} cannon)
 - {{ minionsPost10Per10 }} melee/caster minions
-- {{ cannonsPer10 }} cannon minions
+- {{ cannonsPost10Pre20 }} cannon minions
 
 ::: details
-10:30 - 1<br/>
+10:30 - 1 - c<br/>
 11:00 - 2<br/>
-11:30 - 3 - c<br/>
-12:00 - 4<br/>
+11:30 - 3<br/>
+12:00 - 4 - c<br/>
 12:30 - 5<br/>
-13:00 - 6 - c<br/>
-13:30 - 7<br/>
+13:00 - 6<br/>
+13:30 - 7 - c<br/>
 14:00 - 8<br/>
-14:30 - 9 - c<br/>
-15:00 - 10<br/>
+14:30 - 9<br/>
+15:00 - 10 - c<br/>
 15:30 - 11<br/>
 16:00 - 12 - c<br/>
 16:30 - 13<br/>
-17:00 - 14<br/>
-17:30 - 15 - c<br/>
-18:00 - 16<br/>
+17:00 - 14 - c<br/>
+17:30 - 15<br/>
+18:00 - 16 - c<br/>
 18:30 - 17<br/>
 19:00 - 18 - c<br/>
 19:30 - 19<br/>
-20:00 - 20
+20:00 - 20 - c
 :::
 
 ### camps (krugs / gromp)
