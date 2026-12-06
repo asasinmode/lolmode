@@ -1,5 +1,7 @@
 # lolmode
 
+## check out my new League project, [lolcalc](https://github.com/asasinmode/lolcalc)
+
 [Vitepress](https://vitepress.dev/) website with various league of legends related stuff.
 
 Deployed at [asasinmode.github.io/lol](https://asasinmode.github.io/lolmode/)
